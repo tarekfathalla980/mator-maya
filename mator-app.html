@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<title>موتور المياه</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%230ea5e9'/%3E%3Cpath d='M50 20c14 18 22 27 22 38a22 22 0 0 1-44 0c0-11 8-20 22-38z' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#eef2f7; --card:#ffffff; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0;
+    --green:#16a34a; --green-soft:#dcfce7; --red:#dc2626; --red-soft:#fee2e2;
+    --amber:#b45309; --amber-soft:#fef3c7; --blue:#0284c7; --blue-soft:#e0f2fe;
+    --radius:20px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--ink); min-height:100vh;
+    font-family:"Segoe UI", Tahoma, "Noto Kufi Arabic", "Cairo", system-ui, -apple-system, sans-serif;
+    font-size:16px; line-height:1.5;
+  }
+  .wrap{max-width:480px; margin:0 auto; padding:0 14px calc(28px + env(safe-area-inset-bottom));}
+  .screen{display:none}
+  .screen.on{display:block}
+  h1,h2,h3{margin:0; font-weight:700}
+  button{font-family:inherit; cursor:pointer; border:0; background:none; color:inherit}
+  .hidden{display:none !important}
+
+  /* ---------- login ---------- */
+  .login{padding-top:12vh}
+  .logo{width:76px;height:76px;border-radius:22px;background:var(--blue);display:grid;place-items:center;margin:0 auto 18px}
+  .logo svg{width:42px;height:42px}
+  .login h1{font-size:26px;text-align:center}
+  .login .sub{text-align:center;color:var(--muted);margin:6px 0 26px;font-size:15px}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:14px;color:var(--muted);margin-bottom:6px}
+  .field input, .field select{
+    width:100%; height:54px; border:1.5px solid var(--line); border-radius:14px;
+    padding:0 14px; font-size:17px; background:#fff; color:var(--ink); font-family:inherit;
+  }
+  .field input:focus, .field select:focus{outline:none;border-color:var(--blue)}
+  .btn-primary{
+    width:100%; height:56px; border-radius:16px; background:var(--blue); color:#fff;
+    font-size:18px; font-weight:700; margin-top:6px;
+  }
+  .btn-primary:active{transform:scale(.99)}
+  .err{color:var(--red); font-size:14px; min-height:20px; margin:10px 0 0; text-align:center}
+  .hint{color:var(--muted); font-size:13px; text-align:center; margin-top:14px}
+
+  /* ---------- app shell ---------- */
+  .topbar{display:flex; align-items:center; justify-content:space-between; padding:14px 2px 10px}
+  .brand{display:flex; align-items:center; gap:9px; font-weight:700; font-size:18px}
+  .brand .dot-logo{width:32px;height:32px;border-radius:10px;background:var(--blue);display:grid;place-items:center}
+  .brand .dot-logo svg{width:18px;height:18px}
+  .who{
+    display:flex;align-items:center;gap:6px;background:#fff;border:1.5px solid var(--line);
+    border-radius:999px;padding:7px 12px;font-size:14px;font-weight:600;max-width:150px
+  }
+  .who span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .banner-demo{
+    background:var(--amber-soft); color:var(--amber); border:1px solid #fcd34d;
+    border-radius:14px; padding:10px 12px; font-size:13.5px; font-weight:600;
+    display:flex; gap:8px; align-items:center; margin-bottom:12px
+  }
+  .card{background:var(--card); border-radius:var(--radius); padding:18px; margin-bottom:12px; box-shadow:0 1px 2px rgba(15,23,42,.05)}
+
+  /* ---------- status ---------- */
+  .status-card{text-align:center; padding:22px 18px 20px}
+  .ring{width:132px;height:132px;border-radius:50%;margin:0 auto 14px;display:grid;place-items:center;
+    background:#f1f5f9; border:8px solid #e2e8f0; transition:all .25s ease}
+  .ring .icon{font-size:44px; line-height:1}
+  .ring.on{background:var(--green-soft); border-color:#86efac}
+  .ring.cut{background:var(--red-soft); border-color:#fca5a5}
+  .state-title{font-size:26px; font-weight:800; letter-spacing:-.3px}
+  .state-title.on{color:var(--green)}
+  .state-title.cut{color:var(--red)}
+  .state-title.off{color:#475569}
+  .state-sub{color:var(--muted); font-size:14px; margin-top:6px}
+  .spec-line{font-size:12.5px;color:#94a3b8;margin-top:8px}
+  .pill-count{
+    display:inline-flex;align-items:center;gap:8px;margin-top:12px;
+    background:var(--blue-soft); color:#075985; border-radius:999px; padding:8px 16px;
+    font-weight:800; font-size:18px; font-variant-numeric:tabular-nums
+  }
+
+  /* ---------- controls ---------- */
+  .power-btn{
+    width:100%; height:78px; border-radius:22px; color:#fff; font-size:22px; font-weight:800;
+    display:flex; align-items:center; justify-content:center; gap:10px; margin-bottom:10px;
+    box-shadow:0 6px 16px rgba(22,163,74,.22)
+  }
+  .power-btn.off{background:var(--green); box-shadow:0 6px 16px rgba(22,163,74,.25)}
+  .power-btn.on{background:#334155; box-shadow:0 6px 16px rgba(51,65,85,.22)}
+  .cut-btn{
+    width:100%; height:64px; border-radius:20px; background:var(--red); color:#fff;
+    font-size:19px; font-weight:800; display:flex; align-items:center; justify-content:center; gap:10px;
+    box-shadow:0 6px 16px rgba(220,38,38,.22)
+  }
+  .cut-btn small{display:block;font-weight:500;font-size:12.5px;opacity:.9}
+  .section-title{font-size:15px;font-weight:700;color:#334155;margin:16px 4px 8px;display:flex;justify-content:space-between;align-items:center}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{
+    flex:1 1 auto; min-width:64px; padding:12px 6px; border-radius:14px; background:#f1f5f9;
+    border:1.5px solid var(--line); font-weight:700; font-size:16px; text-align:center
+  }
+  .chip.sel{background:var(--blue); color:#fff; border-color:var(--blue)}
+  .custom-row{display:flex; gap:8px; margin-top:10px}
+  .custom-row input{flex:1; height:50px; border:1.5px solid var(--line); border-radius:14px; padding:0 14px; font-size:16px; font-family:inherit; background:#fff}
+  .custom-row button{padding:0 18px; border-radius:14px; background:#0f172a; color:#fff; font-weight:700; font-size:15px}
+  .timer-go{width:100%; height:52px; border-radius:16px; background:var(--blue); color:#fff; font-weight:800; font-size:17px; margin-top:10px}
+  .timer-go:disabled{background:#cbd5e1}
+  .timer-active{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--blue-soft);border-radius:16px;padding:12px 14px;margin-top:10px}
+  .timer-active .t{font-weight:800;font-size:20px;color:#075985;font-variant-numeric:tabular-nums}
+  .timer-active button{color:var(--red);font-weight:700;font-size:14px}
+
+  /* ---------- log ---------- */
+  .log-list{list-style:none;margin:0;padding:0}
+  .log-item{display:flex;align-items:center;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+  .log-item:last-child{border-bottom:0}
+  .log-ico{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:18px;flex:0 0 auto}
+  .log-ico.on{background:var(--green-soft)}
+  .log-ico.off{background:#f1f5f9}
+  .log-ico.cut{background:var(--red-soft)}
+  .log-main{flex:1;min-width:0}
+  .log-who{font-weight:700;font-size:15px}
+  .log-what{color:var(--muted);font-size:13px}
+  .log-when{color:var(--muted);font-size:12.5px;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .empty{color:var(--muted);font-size:14px;text-align:center;padding:14px 0}
+
+  /* ---------- connection bar ---------- */
+  .conn{display:flex;align-items:center;justify-content:center;gap:7px;font-size:12.5px;color:var(--muted);padding:6px 0 2px}
+  .conn .b{width:7px;height:7px;border-radius:50%;background:#cbd5e1}
+  .conn.live .b{background:var(--green)}
+  .conn.down .b{background:var(--red)}
+  .gear{background:#fff;border:1.5px solid var(--line);border-radius:999px;width:38px;height:38px;display:grid;place-items:center;font-size:17px}
+
+  /* ---------- sheet (settings) ---------- */
+  .sheet{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:flex-end;z-index:50}
+  .sheet.on{display:flex}
+  .sheet-body{background:#fff;width:100%;max-width:480px;margin:0 auto;border-radius:24px 24px 0 0;padding:20px 18px calc(24px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto}
+  .sheet-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+  .sheet-head h2{font-size:20px}
+  .sheet-head button{font-size:15px;color:var(--muted);font-weight:700}
+  .sheet .note{color:var(--muted);font-size:13.5px;margin:4px 0 16px}
+  .save-bar{margin-top:8px}
+  .members{margin-top:22px;border-top:1px solid var(--line);padding-top:14px}
+  .members-head{font-weight:700;font-size:15px;margin-bottom:8px}
+  .members-list{list-style:none;margin:0 0 10px;padding:0;max-height:190px;overflow:auto}
+  .members-list li{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #f1f5f9;font-size:14.5px}
+  .members-list li .nm{flex:1;font-weight:600}
+  .members-list li .rl{font-size:11.5px;color:#64748b;background:#f1f5f9;border-radius:8px;padding:2px 7px}
+  .members-list li button{color:var(--red);font-size:16px;padding:0 4px}
+  .members-add{display:flex;gap:6px}
+  .members-add input{flex:1;height:46px;border:1.5px solid var(--line);border-radius:12px;padding:0 10px;font-size:15px;font-family:inherit;min-width:0}
+  .members-add button{padding:0 14px;border-radius:12px;background:#0f172a;color:#fff;font-weight:700;font-size:14px}
+  .members-note{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.5}
+  .est{background:#f8fafc;border:1.5px solid var(--line);border-radius:16px;padding:12px 14px;margin:4px 0 14px}
+  .est-line{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--muted)}
+  .est-line strong{font-size:17px;color:var(--ink)}
+  .est-note{font-size:13px;color:#b45309;margin-top:6px;line-height:1.45}
+  .est-note.ok{color:#15803d}
+  .usage-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+  .usage-cell{background:#f8fafc;border:1px solid var(--line);border-radius:14px;padding:10px 8px;text-align:center}
+  .usage-cell .lbl{font-size:11.5px;color:var(--muted);margin-bottom:4px}
+  .usage-cell .kwh{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}
+  .usage-cell .egp{font-size:12.5px;color:#0f766e;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+  .usage-note{font-size:12.5px;color:var(--muted);margin-top:10px;line-height:1.45}
+  .people{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+  .people-head{font-size:13px;font-weight:700;color:#334155;margin-bottom:8px}
+  .people-list{list-style:none;margin:0;padding:0}
+  .people-item{display:flex;align-items:center;gap:10px;padding:7px 0}
+  .people-rank{width:22px;height:22px;border-radius:8px;background:#f1f5f9;display:grid;place-items:center;font-size:12px;font-weight:800;color:#64748b;flex:0 0 auto}
+  .people-item.top .people-rank{background:#fef3c7;color:#b45309}
+  .people-name{flex:1;font-weight:600;font-size:14.5px}
+  .people-val{font-size:13.5px;color:#0f766e;font-weight:700;font-variant-numeric:tabular-nums}
+  .people-val small{color:#94a3b8;font-weight:500}
+  .usage-warn{background:var(--amber-soft);color:var(--amber);border:1px solid #fcd34d;border-radius:12px;padding:9px 11px;font-size:13px;font-weight:600;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- ============ LOGIN ============ -->
+  <section id="scr-login" class="screen login">
+    <div class="logo">
+      <svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 14c16 21 25 31 25 43a25 25 0 0 1-50 0c0-12 9-22 25-43z" fill="#fff"/></svg>
+    </div>
+    <h1>موتور المياه</h1>
+    <p class="sub">شغّل واطفي الموتور من موبايلك</p>
+    <div class="field">
+      <label for="in-name">اسمك</label>
+      <input id="in-name" type="text" placeholder="مثال: طارق" autocomplete="name" enterkeyhint="next">
+    </div>
+    <div class="field">
+      <label for="in-code">كود البيت</label>
+      <input id="in-code" type="tel" inputmode="numeric" placeholder="كود البيت" autocomplete="off">
+    </div>
+    <button id="btn-login" class="btn-primary" type="button">دخول</button>
+    <p class="err" id="login-err"></p>
+    <p class="hint">كل واحد في البيت يدخل باسمه وكوده — الحالة بتتشارك بين كل الموبايلات.<br>أول مرة على التطبيق: اللي هيدخل الأول بيبقى المسؤول ويضيف الباقي.</p>
+  </section>
+
+  <!-- ============ APP ============ -->
+  <section id="scr-app" class="screen">
+    <div class="topbar">
+      <div class="brand">
+        <span class="dot-logo"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 14c16 21 25 31 25 43a25 25 0 0 1-50 0c0-12 9-22 25-43z" fill="#fff"/></svg></span>
+        موتور المياه
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="gear" id="btn-settings" type="button" aria-label="الإعدادات">⚙️</button>
+        <button class="who" id="btn-who" type="button"><span id="who-name">—</span> ▾</button>
+      </div>
+    </div>
+
+    <div class="banner-demo">
+      <span aria-hidden="true">⚠️</span>
+      <span>تجريبي — مش متوصل بجهاز. الأوامر بتتسجل بس الموتور مش بيتحرك.</span>
+    </div>
+
+    <div class="card status-card">
+      <div class="ring" id="ring"><span class="icon" id="ring-icon">⚪</span></div>
+      <div class="state-title off" id="state-title">غير متوصل</div>
+      <div class="state-sub" id="state-sub">مفيش جهاز متوصل بالخط لسه</div>
+      <div class="spec-line" id="spec-line"></div>
+      <div class="pill-count hidden" id="count-pill"><span aria-hidden="true">⏳</span><span id="count-text">--:--</span></div>
+    </div>
+
+    <div class="usage-warn hidden" id="run-warn" style="margin:-4px 0 12px"></div>
+
+    <button id="btn-power" class="power-btn off" type="button">
+      <span aria-hidden="true" id="power-ico">▶</span><span id="power-label">تشغيل الموتور</span>
+    </button>
+
+    <button id="btn-cut" class="cut-btn" type="button">
+      <span aria-hidden="true">⛔</span>
+      <span>فصل الكهربا<small>قطع الكهربا عن الموتور</small></span>
+    </button>
+
+    <div class="section-title"><span>مؤقت</span><span style="font-weight:500;color:#94a3b8;font-size:13px">اطفي بعد كام دقيقة</span></div>
+    <div class="card">
+      <div class="chips" id="chips">
+        <button class="chip" data-min="10" type="button">10</button>
+        <button class="chip" data-min="20" type="button">20</button>
+        <button class="chip" data-min="30" type="button">30</button>
+        <button class="chip" data-min="45" type="button">45</button>
+        <button class="chip" data-min="60" type="button">60</button>
+      </div>
+      <div class="custom-row">
+        <input id="in-custom" type="number" inputmode="numeric" min="1" max="600" placeholder="وقت مخصص (دقيقة)">
+        <button id="btn-custom" type="button">تحديد</button>
+      </div>
+      <button id="btn-timer-go" class="timer-go" type="button" disabled>شغّل بالمؤقت</button>
+      <div class="timer-active hidden" id="timer-active">
+        <div>
+          <div style="font-size:12.5px;color:#0369a1;font-weight:600">المؤقت شغال — هيطفي بعد</div>
+          <div class="t" id="timer-left">--:--</div>
+        </div>
+        <button id="btn-timer-cancel" type="button">إلغاء المؤقت</button>
+      </div>
+    </div>
+
+    <div class="section-title"><span>الاستهلاك</span><span style="font-weight:500;color:#94a3b8;font-size:13px">تقديري من وقت التشغيل</span></div>
+    <div class="card">
+      <div class="usage-grid">
+        <div class="usage-cell"><div class="lbl">النهارده</div><div class="kwh" id="u-day-kwh">0</div><div class="egp" id="u-day-egp">0 ج.م</div></div>
+        <div class="usage-cell"><div class="lbl">الشهر ده</div><div class="kwh" id="u-month-kwh">0</div><div class="egp" id="u-month-egp">0 ج.م</div></div>
+        <div class="usage-cell"><div class="lbl">آخر دورة فاتورة</div><div class="kwh" id="u-last-kwh">0</div><div class="egp" id="u-last-egp">0 ج.م</div></div>
+      </div>
+      <div class="people" id="people-wrap">
+        <div class="people-head" id="people-head">مين استهلك النهارده</div>
+        <ul class="people-list" id="people-list"></ul>
+      </div>
+      <div class="usage-note" id="u-note">تقدير من الأوامر المسجلة × سعر الشريحة اللي اخترتها. القراءة الحقيقية هتيجي من الريلاي بعد التوصيل.</div>
+      <div class="usage-warn hidden" id="u-warn"></div>
+    </div>
+
+    <div class="section-title"><span>السجل</span><span style="font-weight:500;color:#94a3b8;font-size:13px">مين شغّل وامتى</span></div>
+    <div class="card">
+      <ul class="log-list" id="log-list"></ul>
+      <div class="empty" id="log-empty">مفيش حركة لسه.</div>
+    </div>
+
+    <div class="conn" id="conn"><span class="b"></span><span id="conn-text">بنتوصل…</span></div>
+  </section>
+</div>
+
+<!-- ============ SETTINGS SHEET ============ -->
+<div class="sheet" id="sheet">
+  <div class="sheet-body">
+    <div class="sheet-head">
+      <h2 id="sheet-title">إعدادات الموتور</h2>
+      <button id="sheet-close" type="button">إغلاق</button>
+    </div>
+    <p class="note" id="sheet-note">اختار مواصفات الموتور من القوايم — التطبيق بيحفظها ويظبط نفسه عليها.</p>
+
+    <div class="field">
+      <label for="sel-brand">ماركة الموتور</label>
+      <select id="sel-brand">
+        <option value="">اختار…</option>
+        <option>كالبيدا (Calpeda)</option>
+        <option>بدرولو (Pedrollo)</option>
+        <option>ساير (Saer)</option>
+        <option>سيتي (City)</option>
+        <option>سي لاند (Sea Land)</option>
+        <option>بنتكس (Pentax)</option>
+        <option>داب (DAB)</option>
+        <option>سبيروني (Speroni)</option>
+        <option>سيكستيم (Sixstem)</option>
+        <option>فاما (Fama)</option>
+        <option>ليو (Leo)</option>
+        <option>فينجر (Venger)</option>
+        <option>جروندفوس (Grundfos)</option>
+        <option>ويلو (Wilo)</option>
+        <option>ماركة تانية</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="sel-motor">نوع الموتور</label>
+      <select id="sel-motor">
+        <option value="">اختار…</option>
+        <option>طرد مركزي</option>
+        <option>تحضير ذاتي</option>
+        <option>غاطس</option>
+        <option>متعدد المراحل</option>
+        <option>مش متأكد</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="sel-volts">الفولت / الفاز</label>
+      <select id="sel-volts">
+        <option value="">اختار…</option>
+        <option value="220">220 فولت — فاز واحد</option>
+        <option value="380">380 فولت — 3 فاز</option>
+        <option value="110">110 فولت</option>
+        <option value="?">مش متأكد</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="sel-hp">الحصان</label>
+      <select id="sel-hp">
+        <option value="">اختار…</option>
+        <option value="0.5">نص حصان (0.5 HP)</option>
+        <option value="0.75">0.75 حصان</option>
+        <option value="1">1 حصان</option>
+        <option value="1.5">1.5 حصان</option>
+        <option value="2">2 حصان</option>
+        <option value="3">3 حصان</option>
+        <option value="?">مش متأكد</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="sel-tier">شريحة الكهربا (سعر الكيلوواط)</label>
+      <select id="sel-tier">
+        <option value="0">0–50 كيلوواط — 0.68 ج.م</option>
+        <option value="1">51–100 كيلوواط — 0.8736 ج.م</option>
+        <option value="2">101–200 كيلوواط — 1.064 ج.م</option>
+        <option value="3">201–350 كيلوواط — 1.736 ج.م</option>
+        <option value="4">351–650 كيلوواط — 2.184 ج.م</option>
+        <option value="5">651–1000 كيلوواط — 2.352 ج.م</option>
+        <option value="6">أكتر من 1000 كيلوواط — 2.89 ج.م</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="sel-amp">الأمبير على اللوحة (اختياري)</label>
+      <input id="sel-amp" type="number" inputmode="decimal" min="0" step="0.1" placeholder="مثال: 6.5">
+    </div>
+
+    <div class="est" id="est-box">
+      <div class="est-line"><span>التيار المتوقع</span><strong id="est-amp">—</strong></div>
+      <div class="est-note" id="est-note"></div>
+    </div>
+
+    <button id="btn-save-settings" class="btn-primary save-bar" type="button">حفظ</button>
+
+    <div class="members" id="members-box">
+      <div class="members-head">الأفراد (بيت <span id="mcount">0</span>)</div>
+      <ul class="members-list" id="members-list"></ul>
+      <div class="members-add">
+        <input id="m-name" type="text" placeholder="اسم الفرد">
+        <input id="m-code" type="tel" inputmode="numeric" placeholder="كوده (أرقام)">
+        <button id="m-add" type="button">إضافة</button>
+      </div>
+      <div class="members-note" id="members-note">المسؤول بس بيضيف أو يشيل أفراد. كل فرد بيدخل باسمه وكوده.</div>
+    </div>
+    <p class="err" id="settings-err"></p>
+  </div>
+</div>
+<script>
+(function(){
+  "use strict";
+
+  /* ============================================================
+     الإعدادات الأساسية
+     ============================================================ */
+  var CFG = {
+    houseCode: "7788",
+    topic: "mator-tarek-9k2x7q",
+    ntfy: "https://ntfy.sh"
+  };
+
+  /* شرايح الكهربا (تعريفة المنازل السارية من دورة يوليو 2026) */
+  var TIERS = [
+    { max: 50,       price: 0.68   },
+    { max: 100,      price: 0.8736 },
+    { max: 200,      price: 1.064  },
+    { max: 350,      price: 1.736  },
+    { max: 650,      price: 2.184  },
+    { max: 1000,     price: 2.352  },
+    { max: Infinity, price: 2.89   }
+  ];
+
+  /* ============================================================
+     مكان الاتصال بالجهاز — setPower(on)
+     الجهاز لسه مش متوصل، فالنوع دلوقتي "none".
+     لما نركّب الريلاي بنغيّر النوع هنا بس:
+       esp32 + esp32Base  (ريلاي/مفتاح موصول بالواي فاي)
+       tuya  + وسيط سحابي  (توكن Tuya)
+     metered = true لما يكون الجهاز بيقيس الكهربا فعليًا
+     (Sonoff POW R3 / Shelly Plus 1PM) — ساعتها الأرقام تبقى قراءة
+     حقيقية مش تقدير من ساعات التشغيل.
+     ============================================================ */
+  var Device = {
+    type: "none",        // "none" | "esp32" | "tuya"
+    esp32Base: "",       // مثال: "http://192.168.1.50"
+    metered: false,
+    connected: function(){ return this.type !== "none"; },
+    setPower: function(on){
+      var self = this;
+      if (self.type === "none") return Promise.resolve({ ok:false, reason:"no-device" });
+      if (self.type === "esp32") {
+        return fetch(self.esp32Base + "/power?on=" + (on ? 1 : 0), { cache:"no-store" })
+          .then(function(r){ return { ok:r.ok }; })
+          .catch(function(){ return { ok:false, reason:"device-offline" }; });
+      }
+      return fetch("/api/power", {
+        method:"POST", headers:{ "Content-Type":"application/json" },
+        body: JSON.stringify({ on: !!on })
+      }).then(function(r){ return { ok:r.ok }; })
+        .catch(function(){ return { ok:false, reason:"cloud-offline" }; });
+    }
+  };
+
+  /* ============================================================
+     أدوات
+     ============================================================ */
+  var $ = function(id){ return document.getElementById(id); };
+  var store = {
+    get: function(k){ try { return localStorage.getItem(k); } catch(e){ return null; } },
+    set: function(k,v){ try { localStorage.setItem(k,v); } catch(e){} },
+    del: function(k){ try { localStorage.removeItem(k); } catch(e){} }
+  };
+  function two(n){ return (n < 10 ? "0" : "") + n; }
+  function fmtClock(ms){
+    var d = new Date(ms), h = d.getHours(), m = d.getMinutes();
+    var suf = h < 12 ? "ص" : "م", h12 = h % 12; if (h12 === 0) h12 = 12;
+    return h12 + ":" + two(m) + " " + suf;
+  }
+  function sameDay(a,b){
+    var x = new Date(a), y = new Date(b);
+    return x.getFullYear()===y.getFullYear() && x.getMonth()===y.getMonth() && x.getDate()===y.getDate();
+  }
+  function fmtWhen(ms){
+    if (sameDay(ms, Date.now())) return fmtClock(ms);
+    var y = new Date(); y.setDate(y.getDate()-1);
+    if (sameDay(ms, y.getTime())) return "أمس " + fmtClock(ms);
+    var d = new Date(ms);
+    return d.getDate() + "/" + (d.getMonth()+1) + " " + fmtClock(ms);
+  }
+  function fmtCountdown(msLeft){
+    if (msLeft < 0) msLeft = 0;
+    var t = Math.floor(msLeft/1000), h = Math.floor(t/3600), m = Math.floor((t%3600)/60), s = t%60;
+    return h > 0 ? h + ":" + two(m) + ":" + two(s) : two(m) + ":" + two(s);
+  }
+  function fmtNum(n, d){
+    if (!isFinite(n)) n = 0;
+    return n >= 100 ? n.toFixed(0) : n.toFixed(d === undefined ? 1 : d);
+  }
+  function norm(s){ return (s || "").trim().replace(/\s+/g, " "); }
+  // بصمة بسيطة للكود — عشان الكود نفسه مايتنشرش على القناة
+  function hash(str){
+    var h = 2166136261, i;
+    for (i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = (h * 16777619) >>> 0; }
+    return ("0000000" + h.toString(16)).slice(-8);
+  }
+
+  /* ============================================================
+     الحالة
+     ============================================================ */
+  var me = { name: "", role: "member", code: "" };
+  var roster = [];
+  try { roster = JSON.parse(store.get("mm_roster") || "[]") || []; } catch(e){ roster = []; }
+  var cfg = null;
+  try { cfg = JSON.parse(store.get("mm_cfg") || "null"); } catch(e){ cfg = null; }
+
+  var messages = [];
+  var lastCmd = null;
+  var remoteCfg = null;
+  var selectedMinutes = null;
+  var autoOffDone = false;
+  var sse = null;
+
+  function myPower(){
+    if (!lastCmd || !lastCmd.on) return false;
+    if (lastCmd.until && Date.now() >= lastCmd.until) return false;
+    return true;
+  }
+  function isOwner(){ return me.role === "owner"; }
+  function srcCfg(){ return cfg || remoteCfg || {}; }
+  function hpValue(){
+    var hp = parseFloat(srcCfg().hp);
+    return (!hp || isNaN(hp)) ? 1 : hp;
+  }
+  function kwOf(){ return hpValue() * 1; }   // تقدير: 1 حصان ≈ 1 كيلوواط
+  function priceOf(){
+    var i = parseInt(srcCfg().tier, 10);
+    if (isNaN(i) || i < 0 || i > 6) i = 2;
+    return TIERS[i].price;
+  }
+
+  /* ============================================================
+     الأفراد
+     ============================================================ */
+  function saveRoster(){ store.set("mm_roster", JSON.stringify(roster)); }
+  function findMember(name){
+    var n = norm(name).toLowerCase();
+    for (var i = 0; i < roster.length; i++) {
+      if (norm(roster[i].name).toLowerCase() === n) return roster[i];
+    }
+    return null;
+  }
+  function upsertMember(m){
+    var existing = findMember(m.name);
+    if (existing) { existing.code = m.code || existing.code; existing.role = m.role || existing.role; }
+    else roster.push({ name: norm(m.name), code: m.code || "", role: m.role || "member" });
+    saveRoster();
+  }
+  function removeMemberLocal(name){
+    var n = norm(name).toLowerCase();
+    roster = roster.filter(function(m){ return norm(m.name).toLowerCase() !== n; });
+    saveRoster();
+  }
+
+  /* ============================================================
+     القناة المشتركة (ntfy)
+     ============================================================ */
+  function publish(msg){
+    return fetch(CFG.ntfy + "/" + CFG.topic, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(msg)
+    }).then(function(r){ return r.ok; }).catch(function(){ return false; });
+  }
+
+  function ingest(raw){
+    var m;
+    try { m = JSON.parse(raw); } catch(e){ return; }
+    if (!m || !m.k) return;
+    messages.push(m);
+    messages.sort(function(a,b){ return (a.at||0) - (b.at||0); });
+    if (messages.length > 300) messages = messages.slice(-300);
+
+    if (m.k === "cmd") {
+      if (!lastCmd || (m.at||0) >= (lastCmd.at||0)) lastCmd = m;
+    } else if (m.k === "cfg") {
+      if (!remoteCfg || (m.at||0) >= (remoteCfg.at||0)) remoteCfg = m;
+      if (!cfg) { cfg = { brand:m.brand, motor:m.motor, volts:m.volts, hp:m.hp, amp:m.amp, tier:m.tier }; store.set("mm_cfg", JSON.stringify(cfg)); }
+    } else if (m.k === "member") {
+      if (m.del) removeMemberLocal(m.name); else upsertMember(m);
+      if (me.name && norm(m.name).toLowerCase() === norm(me.name).toLowerCase()) {
+        var self = findMember(me.name);
+        if (self) me.role = self.role;
+      }
+      if ($("sheet").classList.contains("on")) renderMembers();
+    }
+    render();
+  }
+
+  function connect(){
+    if (sse) { try { sse.close(); } catch(e){} }
+    setConn("wait", "بنتوصل…");
+    sse = new EventSource(CFG.ntfy + "/" + CFG.topic + "/sse?since=12h");
+    sse.onopen = function(){ setConn("live", "متصل — الحالة بتتحدث لحظياً"); };
+    sse.onmessage = function(ev){ if (ev && ev.data) ingest(ev.data); };
+    sse.onerror = function(){ setConn("down", "الاتصال اتقطع — بنحاول تاني…"); };
+  }
+  function setConn(state, text){
+    $("conn").className = "conn" + (state === "live" ? " live" : state === "down" ? " down" : "");
+    $("conn-text").textContent = text;
+  }
+
+  /* ============================================================
+     حساب الاستهلاك (لكل فرد)
+     ============================================================ */
+  function sessions(){
+    var cmds = messages.filter(function(m){ return m.k === "cmd"; })
+      .sort(function(a,b){ return (a.at||0) - (b.at||0); });
+    var out = [], open = null;
+    for (var i = 0; i < cmds.length; i++) {
+      var m = cmds[i];
+      if (m.on) { if (!open) open = { by: m.by || "—", start: m.at || 0, end: null }; }
+      else if (open) { open.end = m.at || 0; out.push(open); open = null; }
+    }
+    if (open) { open.end = Date.now(); out.push(open); }
+    return out;
+  }
+
+  function usageByPerson(from, to){
+    var map = {};
+    sessions().forEach(function(s){
+      var a = Math.max(s.start, from), b = Math.min(s.end, to);
+      if (b > a) map[s.by] = (map[s.by] || 0) + (b - a);
+    });
+    return map;
+  }
+
+  function periodMs(kind){
+    var now = new Date();
+    if (kind === "day") return [new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime(), Date.now()];
+    if (kind === "month") return [new Date(now.getFullYear(), now.getMonth(), 1).getTime(), Date.now()];
+    return [new Date(now.getFullYear(), now.getMonth() - 1, 1).getTime(),
+            new Date(now.getFullYear(), now.getMonth(), 1).getTime()];
+  }
+
+  function usageFor(kind, who){
+    var p = periodMs(kind);
+    var map = usageByPerson(p[0], p[1]);
+    var ms = 0;
+    if (who) { ms = map[who] || 0; }
+    else { for (var k in map) if (map.hasOwnProperty(k)) ms += map[k]; }
+    var kwh = (ms / 3600000) * kwOf();
+    return { kwh: kwh, egp: kwh * priceOf(), hours: ms / 3600000 };
+  }
+
+  /* ============================================================
+     الرسم
+     ============================================================ */
+  function render(){
+    if (!$("scr-app").classList.contains("on")) return;
+    var on = myPower(), dev = Device.connected();
+    var title = $("state-title"), sub = $("state-sub"), ring = $("ring"), ico = $("ring-icon");
+
+    ring.className = "ring"; title.className = "state-title";
+    if (!dev) {
+      title.textContent = "غير متوصل"; title.className = "state-title off"; ico.textContent = "⚪";
+      sub.textContent = lastCmd
+        ? ("آخر أمر: " + actionShort(lastCmd) + " · " + (lastCmd.by || "—") + " · " + fmtWhen(lastCmd.at))
+        : "مفيش جهاز متوصل بالخط لسه";
+    } else {
+      title.textContent = on ? "شغال" : "واقف";
+      title.className = "state-title " + (on ? "on" : "off");
+      ico.textContent = on ? "💧" : "⏸";
+      ring.className = "ring " + (on ? "on" : "");
+      sub.textContent = lastCmd ? (actionShort(lastCmd) + " · " + (lastCmd.by || "—") + " · " + fmtWhen(lastCmd.at)) : "";
+    }
+    if (!dev && lastCmd && lastCmd.why === "cut") { ring.className = "ring cut"; ico.textContent = "⛔"; }
+
+    // سطر مواصفات الموتور
+    var sc = srcCfg(), spec = $("spec-line");
+    if (sc && (sc.brand || sc.hp)) {
+      var parts = [];
+      if (sc.brand) parts.push(sc.brand);
+      if (sc.motor) parts.push(sc.motor);
+      if (sc.volts && sc.volts !== "?") parts.push(sc.volts + "V");
+      if (sc.hp && sc.hp !== "?") parts.push(sc.hp + " حصان");
+      spec.textContent = parts.join(" · ");
+    } else spec.textContent = "مفيش مواصفات محفوظة — من ⚙️";
+
+    // زرار التشغيل
+    var pb = $("btn-power");
+    pb.className = "power-btn " + (on ? "on" : "off");
+    $("power-label").textContent = on ? "إطفاء الموتور" : "تشغيل الموتور";
+    $("power-ico").textContent = on ? "⏸" : "▶";
+
+    // العدّاد
+    var active = on && lastCmd && lastCmd.until;
+    if (active) {
+      $("count-pill").classList.remove("hidden");
+      $("count-text").textContent = fmtCountdown(lastCmd.until - Date.now());
+      $("timer-active").classList.remove("hidden");
+      $("timer-left").textContent = fmtCountdown(lastCmd.until - Date.now());
+    } else {
+      $("count-pill").classList.add("hidden");
+      $("timer-active").classList.add("hidden");
+    }
+
+    var go = $("btn-timer-go");
+    go.disabled = !selectedMinutes;
+    go.textContent = selectedMinutes ? ("شغّل بالمؤقت — " + selectedMinutes + " دقيقة") : "شغّل بالمؤقت";
+
+    // تنبيه: الموتور شغال فترة طويلة
+    var runWarn = $("run-warn");
+    var openSession = null;
+    sessions().forEach(function(s){ if (s.end >= Date.now() - 1500 && !s.closed) openSession = s; });
+    var curMs = 0;
+    if (on) {
+      var ss = sessions();
+      if (ss.length) curMs = Date.now() - ss[ss.length - 1].start;
+    }
+    if (on && curMs > 45 * 60000) {
+      runWarn.classList.remove("hidden");
+      runWarn.textContent = "الموتور شغال من " + Math.round(curMs / 60000) + " دقيقة (بدأه " + (lastCmd.by || "—") + "). اتأكد مفيش حنفية مفتوحة أو تسريب.";
+    } else runWarn.classList.add("hidden");
+
+    renderUsage();
+    renderLog();
+  }
+
+  function actionShort(m){
+    if (m.why === "cut") return "فصل الكهربا";
+    if (m.why === "timer") return "تشغيل بمؤقت " + m.minutes + " دقيقة";
+    if (m.why === "timer-end") return "المؤقت طفّى الموتور";
+    return m.on ? "تشغيل" : "إطفاء";
+  }
+  function actionIcon(m){
+    if (m.why === "cut") return { cls:"cut", ico:"⛔" };
+    if (m.why === "timer-end") return { cls:"off", ico:"⏱" };
+    return m.on ? { cls:"on", ico:"▶" } : { cls:"off", ico:"⏸" };
+  }
+
+  function renderUsage(){
+    var who = isOwner() ? null : me.name;
+    var day = usageFor("day", who), month = usageFor("month", who), last = usageFor("last", who);
+    $("u-day-kwh").textContent = fmtNum(day.kwh) + " kWh";
+    $("u-day-egp").textContent = fmtNum(day.egp) + " ج.م";
+    $("u-month-kwh").textContent = fmtNum(month.kwh) + " kWh";
+    $("u-month-egp").textContent = fmtNum(month.egp) + " ج.م";
+    $("u-last-kwh").textContent = fmtNum(last.kwh) + " kWh";
+    $("u-last-egp").textContent = fmtNum(last.egp) + " ج.م";
+
+    // قايمة الاستهلاك
+    var head = $("people-head"), list = $("people-list"), wrap = $("people-wrap");
+    list.innerHTML = "";
+    if (isOwner()) {
+      head.textContent = "مين استهلك النهارده (الكل)";
+      var p = periodMs("day");
+      var map = usageByPerson(p[0], p[1]);
+      var rows = [];
+      for (var k in map) if (map.hasOwnProperty(k)) rows.push({ name:k, kwh:(map[k]/3600000)*kwOf() });
+      rows.sort(function(a,b){ return b.kwh - a.kwh; });
+      if (!rows.length) {
+        var li0 = document.createElement("li");
+        li0.className = "people-item";
+        li0.innerHTML = '<div class="people-name" style="color:#94a3b8">مفيش استهلاك مسجل النهارده</div>';
+        list.appendChild(li0);
+      }
+      rows.slice(0, 20).forEach(function(r, i){
+        var li = document.createElement("li");
+        li.className = "people-item" + (i === 0 ? " top" : "");
+        li.innerHTML = '<div class="people-rank">' + (i+1) + '</div>' +
+          '<div class="people-name"></div>' +
+          '<div class="people-val">' + fmtNum(r.kwh) + ' kWh <small>· ' + fmtNum(r.kwh * priceOf()) + ' ج.م</small></div>';
+        li.querySelector(".people-name").textContent = r.name;
+        list.appendChild(li);
+      });
+    } else {
+      head.textContent = "استهلاكك النهارده";
+      var li = document.createElement("li");
+      li.className = "people-item top";
+      li.innerHTML = '<div class="people-rank">•</div><div class="people-name"></div>' +
+        '<div class="people-val">' + fmtNum(day.kwh) + ' kWh <small>· ' + fmtNum(day.egp) + ' ج.م</small></div>';
+      li.querySelector(".people-name").textContent = me.name;
+      list.appendChild(li);
+    }
+
+    // تنبيه الاستهلاك غير المعتاد
+    var warn = $("u-warn");
+    var todayAll = usageFor("day", null);
+    var avg = 0, n = 0;
+    for (var i = 1; i <= 7; i++) {
+      var d0 = new Date(); d0.setHours(0,0,0,0); d0.setDate(d0.getDate() - i);
+      var d1 = new Date(d0); d1.setDate(d1.getDate() + 1);
+      var h = usageForRange(d0.getTime(), d1.getTime());
+      if (h > 0.05) { avg += h; n++; }
+    }
+    avg = n ? avg / n : 0;
+    if (todayAll.hours > 3 && todayAll.hours > avg * 2.5) {
+      warn.classList.remove("hidden");
+      warn.textContent = "التشغيل النهارده " + fmtNum(todayAll.hours) + " ساعة — أكتر من معتاد البيت (" + fmtNum(avg) + " ساعة). يمكن فيه تسريب أو حنفية مفتوحة.";
+    } else warn.classList.add("hidden");
+  }
+  function usageForRange(from, to){
+    var map = usageByPerson(from, to), ms = 0;
+    for (var k in map) if (map.hasOwnProperty(k)) ms += map[k];
+    return ms / 3600000;
+  }
+
+  function renderLog(){
+    var list = $("log-list"), empty = $("log-empty");
+    var cmds = messages.filter(function(m){
+      if (m.k !== "cmd") return false;
+      return isOwner() || norm(m.by) === norm(me.name);
+    }).slice(-30).reverse();
+    list.innerHTML = "";
+    if (!cmds.length) { empty.style.display = "block"; return; }
+    empty.style.display = "none";
+    cmds.forEach(function(m){
+      var a = actionIcon(m);
+      var li = document.createElement("li");
+      li.className = "log-item";
+      li.innerHTML = '<div class="log-ico ' + a.cls + '">' + a.ico + '</div>' +
+        '<div class="log-main"><div class="log-who"></div><div class="log-what"></div></div>' +
+        '<div class="log-when"></div>';
+      li.querySelector(".log-who").textContent = m.by || "—";
+      li.querySelector(".log-what").textContent = actionShort(m);
+      li.querySelector(".log-when").textContent = fmtWhen(m.at);
+      list.appendChild(li);
+    });
+  }
+
+  /* ============================================================
+     الأوامر
+     ============================================================ */
+  function send(on, why, minutes){
+    var now = Date.now();
+    var msg = { k:"cmd", on:!!on, by:me.name, at:now, why: why || (on ? "on" : "off") };
+    if (on && minutes) { msg.why = "timer"; msg.minutes = minutes; msg.until = now + minutes*60000; }
+    autoOffDone = false;
+    lastCmd = msg;
+    render();
+    return Device.setPower(!!on).then(function(){ return publish(msg); });
+  }
+
+  function togglePower(){ send(!myPower(), !myPower() ? "on" : "off", null); }
+
+  function confirmCut(){
+    var btn = $("btn-cut"), lbl = btn.querySelector("span:nth-child(2)");
+    if (btn.dataset.armed === "1") { btn.dataset.armed = ""; lbl.innerHTML = "فصل الكهربا<small>قطع الكهربا عن الموتور</small>"; return true; }
+    btn.dataset.armed = "1";
+    lbl.innerHTML = "متأكد؟ دوس تاني<small>هيقطع الكهربا عن الموتور</small>";
+    setTimeout(function(){
+      if (btn.dataset.armed === "1") { btn.dataset.armed = ""; lbl.innerHTML = "فصل الكهربا<small>قطع الكهربا عن الموتور</small>"; }
+    }, 4000);
+    return false;
+  }
+  function cutPower(){ if (confirmCut()) send(false, "cut", null); }
+
+  /* ============================================================
+     الإعدادات والأفراد
+     ============================================================ */
+  function updateEstimate(){
+    var hp = parseFloat($("sel-hp").value), volts = $("sel-volts").value;
+    var ampEl = $("est-amp"), noteEl = $("est-note");
+    if (!hp || isNaN(hp)) { ampEl.textContent = "—"; noteEl.textContent = ""; noteEl.className = "est-note"; return; }
+    var amp, note, cls = "est-note ok";
+    if (volts === "380") { amp = hp * 1.5; note = "تقدير 3 فاز: ~" + fmtNum(amp) + " أمبير. محتاج كونتاكتور 3 فاز."; }
+    else {
+      amp = hp * 6.5;
+      if (hp <= 0.75) note = "حمل صغير — ريلاي 16 أمبير كفاية (بشرط يكون أصلي).";
+      else if (hp <= 1.5) note = "محتاج ريلاي 25–30 أمبير أو كونتاكتور صغير.";
+      else { note = "حمل عالي — كونتاكتور 40 أمبير مع حماية، مش ريلاي."; cls = "est-note"; }
+    }
+    ampEl.textContent = "~" + fmtNum(amp) + " A";
+    noteEl.textContent = note;
+    noteEl.className = cls;
+  }
+
+  function openSettings(firstTime){
+    $("sheet-title").textContent = firstTime ? "إعدادات الموتور — أول مرة" : "إعدادات الموتور";
+    $("sheet-note").textContent = firstTime
+      ? "قبل ما نبدأ: اختار مواصفات الموتور من القوايم. بتتحفظ وتظهر لكل أهل البيت."
+      : "اختار مواصفات الموتور من القوايم — التطبيق بيحفظها ويظبط نفسه عليها.";
+    var src = srcCfg();
+    $("sel-brand").value = src.brand || "";
+    $("sel-motor").value = src.motor || "";
+    $("sel-volts").value = src.volts || "";
+    $("sel-hp").value = src.hp || "";
+    $("sel-tier").value = (src.tier === undefined || src.tier === null) ? "2" : String(src.tier);
+    $("sel-amp").value = src.amp || "";
+    $("settings-err").textContent = "";
+    $("sheet-close").style.visibility = firstTime ? "hidden" : "visible";
+    $("members-box").style.display = isOwner() ? "block" : "none";
+    renderMembers();
+    updateEstimate();
+    $("sheet").classList.add("on");
+  }
+  function closeSettings(){ $("sheet").classList.remove("on"); }
+
+  function saveSettings(){
+    var brand = $("sel-brand").value, motor = $("sel-motor").value, volts = $("sel-volts").value,
+        hp = $("sel-hp").value, amp = $("sel-amp").value, tier = $("sel-tier").value;
+    if (!brand || !motor || !volts || !hp) { $("settings-err").textContent = "اختار الماركة والنوع والفولت والحصان."; return; }
+    cfg = { brand:brand, motor:motor, volts:volts, hp:hp, amp:amp, tier:parseInt(tier,10) };
+    store.set("mm_cfg", JSON.stringify(cfg));
+    publish({ k:"cfg", brand:brand, motor:motor, volts:volts, hp:hp, amp:amp, tier:cfg.tier, by:me.name, at:Date.now() });
+    closeSettings(); render();
+  }
+
+  function renderMembers(){
+    var list = $("members-list");
+    list.innerHTML = "";
+    $("mcount").textContent = roster.length;
+    roster.forEach(function(m){
+      var li = document.createElement("li");
+      li.innerHTML = '<span class="nm"></span><span class="rl">' + (m.role === "owner" ? "مسؤول" : "فرد") + '</span>' +
+        '<button type="button" aria-label="حذف">✕</button>';
+      li.querySelector(".nm").textContent = m.name;
+      if (m.role !== "owner") {
+        li.querySelector("button").addEventListener("click", function(){
+          if (!confirm("تشيل " + m.name + " من الأفراد؟")) return;
+          removeMemberLocal(m.name);
+          publish({ k:"member", name:m.name, del:true, by:me.name, at:Date.now() });
+          renderMembers();
+        });
+      } else li.querySelector("button").style.visibility = "hidden";
+      list.appendChild(li);
+    });
+    $("members-note").textContent = isOwner()
+      ? "أي عدد من الأفراد — ضيف الاسم والكود وسلّمه للفرد. كل فرد بيشوف استهلاكه هو بس."
+      : "المسؤول بس بيضيف أو يشيل أفراد.";
+  }
+
+  function addMember(){
+    if (!isOwner()) return;
+    var name = norm($("m-name").value), code = ($("m-code").value || "").trim();
+    if (name.length < 2) { $("members-note").textContent = "اكتب اسم الفرد."; return; }
+    if (!/^[0-9]{4,8}$/.test(code)) { $("members-note").textContent = "كود الفرد 4–8 أرقام."; return; }
+    if (findMember(name)) { $("members-note").textContent = "الاسم ده موجود بالفعل."; return; }
+    var rec = { name:name, code:hash(code), role:"member" };
+    upsertMember(rec);
+    publish({ k:"member", name:name, code:hash(code), role:"member", by:me.name, at:Date.now() });
+    $("m-name").value = ""; $("m-code").value = "";
+    renderMembers();
+  }
+
+  /* ============================================================
+     الدخول
+     ============================================================ */
+  function showApp(){
+    $("scr-login").classList.remove("on");
+    $("scr-app").classList.add("on");
+    $("who-name").textContent = me.name + (isOwner() ? " (مسؤول)" : "");
+    connect();
+    render();
+    if (!cfg && !remoteCfg) setTimeout(function(){ openSettings(true); }, 400);
+  }
+
+  function login(){
+    var name = norm($("in-name").value), code = ($("in-code").value || "").trim();
+    if (name.length < 2) { $("login-err").textContent = "اكتب اسمك (حرفين على الأقل)."; return; }
+
+    if (!roster.length) {
+      // أول استخدام: اللي بيدخل الأول بيبقى المسؤول
+      if (!/^[0-9]{4,8}$/.test(code)) { $("login-err").textContent = "اختار كود ليك من 4–8 أرقام."; return; }
+      var owner = { name:name, code:hash(code), role:"owner" };
+      upsertMember(owner);
+      publish({ k:"member", name:name, code:hash(code), role:"owner", by:name, at:Date.now() });
+      me = { name:name, role:"owner" };
+      $("login-err").textContent = "";
+      showApp();
+      return;
+    }
+
+    var found = findMember(name);
+    if (!found) { $("login-err").textContent = "الاسم مش مسجل — اطلب من المسؤول يضيفك."; return; }
+    if (found.code !== hash(code)) { $("login-err").textContent = "الكود غلط."; return; }
+    me = { name:found.name, role:found.role };
+    $("login-err").textContent = "";
+    showApp();
+  }
+
+  function logout(){
+    me = { name:"", role:"member" };
+    if (sse) { try { sse.close(); } catch(e){} sse = null; }
+    messages = []; lastCmd = null;
+    $("scr-app").classList.remove("on");
+    $("scr-login").classList.add("on");
+    $("in-name").value = ""; $("in-code").value = "";
+  }
+
+  /* ============================================================
+     ربط الأزرار
+     ============================================================ */
+  $("btn-login").addEventListener("click", login);
+  $("in-code").addEventListener("keydown", function(e){ if (e.key === "Enter") login(); });
+  $("in-name").addEventListener("keydown", function(e){ if (e.key === "Enter") $("in-code").focus(); });
+
+  $("btn-power").addEventListener("click", togglePower);
+  $("btn-cut").addEventListener("click", cutPower);
+  $("btn-timer-cancel").addEventListener("click", function(){ send(false, "off", null); });
+  $("btn-timer-go").addEventListener("click", function(){ if (selectedMinutes) send(true, "timer", selectedMinutes); });
+
+  Array.prototype.forEach.call(document.querySelectorAll(".chip"), function(ch){
+    ch.addEventListener("click", function(){
+      Array.prototype.forEach.call(document.querySelectorAll(".chip"), function(c){ c.classList.remove("sel"); });
+      ch.classList.add("sel");
+      selectedMinutes = parseInt(ch.dataset.min, 10);
+      $("in-custom").value = "";
+      render();
+    });
+  });
+  $("btn-custom").addEventListener("click", function(){
+    var v = parseInt($("in-custom").value, 10);
+    if (!v || v < 1 || v > 600) { $("in-custom").focus(); return; }
+    Array.prototype.forEach.call(document.querySelectorAll(".chip"), function(c){ c.classList.remove("sel"); });
+    selectedMinutes = v;
+    render();
+  });
+
+  ["sel-hp","sel-volts","sel-brand","sel-motor"].forEach(function(id){
+    var el = $(id);
+    if (el) el.addEventListener("change", updateEstimate);
+  });
+
+  $("btn-settings").addEventListener("click", function(){ openSettings(false); });
+  $("sheet-close").addEventListener("click", closeSettings);
+  $("btn-save-settings").addEventListener("click", saveSettings);
+  $("m-add").addEventListener("click", addMember);
+  $("btn-who").addEventListener("click", function(){
+    if (confirm("تسجيل خروج من " + me.name + "؟")) logout();
+  });
+
+  /* ============================================================
+     نبض كل ثانية
+     ============================================================ */
+  setInterval(function(){
+    if (!$("scr-app").classList.contains("on")) return;
+    if (lastCmd && lastCmd.until) {
+      if (myPower()) {
+        $("count-text").textContent = fmtCountdown(lastCmd.until - Date.now());
+        $("timer-left").textContent = fmtCountdown(lastCmd.until - Date.now());
+      } else if (!autoOffDone && norm(lastCmd.by) === norm(me.name)) {
+        autoOffDone = true;
+        var msg = { k:"cmd", on:false, by:me.name, at:Date.now(), why:"timer-end" };
+        lastCmd = msg; render(); publish(msg);
+      } else render();
+    }
+    // تحديث خفيف للأرقام
+    renderUsage();
+  }, 1000);
+
+  /* ============================================================
+     البداية
+     ============================================================ */
+  if (me.name) showApp();
+  else $("scr-login").classList.add("on");
+})();
+
+</script>
+</body>
+</html>
