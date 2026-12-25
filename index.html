@@ -144,6 +144,17 @@
   .sheet-head button{font-size:15px;color:var(--muted);font-weight:700}
   .sheet .note{color:var(--muted);font-size:13.5px;margin:4px 0 16px}
   .save-bar{margin-top:8px}
+  .members{margin-top:22px;border-top:1px solid var(--line);padding-top:14px}
+  .members-head{font-weight:700;font-size:15px;margin-bottom:8px}
+  .members-list{list-style:none;margin:0 0 10px;padding:0;max-height:190px;overflow:auto}
+  .members-list li{display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #f1f5f9;font-size:14.5px}
+  .members-list li .nm{flex:1;font-weight:600}
+  .members-list li .rl{font-size:11.5px;color:#64748b;background:#f1f5f9;border-radius:8px;padding:2px 7px}
+  .members-list li button{color:var(--red);font-size:16px;padding:0 4px}
+  .members-add{display:flex;gap:6px}
+  .members-add input{flex:1;height:46px;border:1.5px solid var(--line);border-radius:12px;padding:0 10px;font-size:15px;font-family:inherit;min-width:0}
+  .members-add button{padding:0 14px;border-radius:12px;background:#0f172a;color:#fff;font-weight:700;font-size:14px}
+  .members-note{font-size:12px;color:var(--muted);margin-top:8px;line-height:1.5}
   .est{background:#f8fafc;border:1.5px solid var(--line);border-radius:16px;padding:12px 14px;margin:4px 0 14px}
   .est-line{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--muted)}
   .est-line strong{font-size:17px;color:var(--ink)}
@@ -155,6 +166,15 @@
   .usage-cell .kwh{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums}
   .usage-cell .egp{font-size:12.5px;color:#0f766e;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
   .usage-note{font-size:12.5px;color:var(--muted);margin-top:10px;line-height:1.45}
+  .people{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
+  .people-head{font-size:13px;font-weight:700;color:#334155;margin-bottom:8px}
+  .people-list{list-style:none;margin:0;padding:0}
+  .people-item{display:flex;align-items:center;gap:10px;padding:7px 0}
+  .people-rank{width:22px;height:22px;border-radius:8px;background:#f1f5f9;display:grid;place-items:center;font-size:12px;font-weight:800;color:#64748b;flex:0 0 auto}
+  .people-item.top .people-rank{background:#fef3c7;color:#b45309}
+  .people-name{flex:1;font-weight:600;font-size:14.5px}
+  .people-val{font-size:13.5px;color:#0f766e;font-weight:700;font-variant-numeric:tabular-nums}
+  .people-val small{color:#94a3b8;font-weight:500}
   .usage-warn{background:var(--amber-soft);color:var(--amber);border:1px solid #fcd34d;border-radius:12px;padding:9px 11px;font-size:13px;font-weight:600;margin-top:10px}
 </style>
 </head>
@@ -178,7 +198,7 @@
     </div>
     <button id="btn-login" class="btn-primary" type="button">دخول</button>
     <p class="err" id="login-err"></p>
-    <p class="hint">كل واحد في البيت يدخل باسمه — الحالة بتتشارك بين كل الموبايلات.</p>
+    <p class="hint">كل واحد في البيت يدخل باسمه وكوده — الحالة بتتشارك بين كل الموبايلات.<br>أول مرة على التطبيق: اللي هيدخل الأول بيبقى المسؤول ويضيف الباقي.</p>
   </section>
 
   <!-- ============ APP ============ -->
@@ -206,6 +226,8 @@
       <div class="spec-line" id="spec-line"></div>
       <div class="pill-count hidden" id="count-pill"><span aria-hidden="true">⏳</span><span id="count-text">--:--</span></div>
     </div>
+
+    <div class="usage-warn hidden" id="run-warn" style="margin:-4px 0 12px"></div>
 
     <button id="btn-power" class="power-btn off" type="button">
       <span aria-hidden="true" id="power-ico">▶</span><span id="power-label">تشغيل الموتور</span>
@@ -245,6 +267,10 @@
         <div class="usage-cell"><div class="lbl">النهارده</div><div class="kwh" id="u-day-kwh">0</div><div class="egp" id="u-day-egp">0 ج.م</div></div>
         <div class="usage-cell"><div class="lbl">الشهر ده</div><div class="kwh" id="u-month-kwh">0</div><div class="egp" id="u-month-egp">0 ج.م</div></div>
         <div class="usage-cell"><div class="lbl">آخر دورة فاتورة</div><div class="kwh" id="u-last-kwh">0</div><div class="egp" id="u-last-egp">0 ج.م</div></div>
+      </div>
+      <div class="people" id="people-wrap">
+        <div class="people-head" id="people-head">مين استهلك النهارده</div>
+        <ul class="people-list" id="people-list"></ul>
       </div>
       <div class="usage-note" id="u-note">تقدير من الأوامر المسجلة × سعر الشريحة اللي اخترتها. القراءة الحقيقية هتيجي من الريلاي بعد التوصيل.</div>
       <div class="usage-warn hidden" id="u-warn"></div>
@@ -352,6 +378,17 @@
     </div>
 
     <button id="btn-save-settings" class="btn-primary save-bar" type="button">حفظ</button>
+
+    <div class="members" id="members-box">
+      <div class="members-head">الأفراد (بيت <span id="mcount">0</span>)</div>
+      <ul class="members-list" id="members-list"></ul>
+      <div class="members-add">
+        <input id="m-name" type="text" placeholder="اسم الفرد">
+        <input id="m-code" type="tel" inputmode="numeric" placeholder="كوده (أرقام)">
+        <button id="m-add" type="button">إضافة</button>
+      </div>
+      <div class="members-note" id="members-note">المسؤول بس بيضيف أو يشيل أفراد. كل فرد بيدخل باسمه وكوده.</div>
+    </div>
     <p class="err" id="settings-err"></p>
   </div>
 </div>
@@ -363,57 +400,55 @@
      الإعدادات الأساسية
      ============================================================ */
   var CFG = {
-    // كود البيت — أي حد في البيت بيدخل بيه
     houseCode: "7788",
-    // قناة الحالة المشتركة (كل الموبايلات بتقرأ وتكتب فيها)
     topic: "mator-tarek-9k2x7q",
     ntfy: "https://ntfy.sh"
   };
 
   /* شرايح الكهربا (تعريفة المنازل السارية من دورة يوليو 2026) */
   var TIERS = [
-    { max: 50,      price: 0.68   },
-    { max: 100,     price: 0.8736 },
-    { max: 200,     price: 1.064  },
-    { max: 350,     price: 1.736  },
-    { max: 650,     price: 2.184  },
-    { max: 1000,    price: 2.352  },
-    { max: Infinity,price: 2.89   }
+    { max: 50,       price: 0.68   },
+    { max: 100,      price: 0.8736 },
+    { max: 200,      price: 1.064  },
+    { max: 350,      price: 1.736  },
+    { max: 650,      price: 2.184  },
+    { max: 1000,     price: 2.352  },
+    { max: Infinity, price: 2.89   }
   ];
 
   /* ============================================================
      مكان الاتصال بالجهاز — setPower(on)
      الجهاز لسه مش متوصل، فالنوع دلوقتي "none".
-     لما نركّب الريلاي، بنغيّر النوع هنا بس:
-       type: "esp32"  + esp32Base: "http://192.168.1.50"
-       type: "tuya"   + محتاج وسيط (Worker) بيعمل توكن Tuya
+     لما نركّب الريلاي بنغيّر النوع هنا بس:
+       esp32 + esp32Base  (ريلاي/مفتاح موصول بالواي فاي)
+       tuya  + وسيط سحابي  (توكن Tuya)
+     metered = true لما يكون الجهاز بيقيس الكهربا فعليًا
+     (Sonoff POW R3 / Shelly Plus 1PM) — ساعتها الأرقام تبقى قراءة
+     حقيقية مش تقدير من ساعات التشغيل.
      ============================================================ */
   var Device = {
-    type: "none",          // "none" | "esp32" | "tuya"
-    esp32Base: "",         // مثال: "http://192.168.1.50"
+    type: "none",        // "none" | "esp32" | "tuya"
+    esp32Base: "",       // مثال: "http://192.168.1.50"
+    metered: false,
     connected: function(){ return this.type !== "none"; },
     setPower: function(on){
       var self = this;
-      if (self.type === "none") {
-        return Promise.resolve({ ok: false, reason: "no-device" });
-      }
+      if (self.type === "none") return Promise.resolve({ ok:false, reason:"no-device" });
       if (self.type === "esp32") {
-        return fetch(self.esp32Base + "/power?on=" + (on ? 1 : 0), { cache: "no-store" })
-          .then(function(r){ return { ok: r.ok }; })
-          .catch(function(){ return { ok: false, reason: "device-offline" }; });
+        return fetch(self.esp32Base + "/power?on=" + (on ? 1 : 0), { cache:"no-store" })
+          .then(function(r){ return { ok:r.ok }; })
+          .catch(function(){ return { ok:false, reason:"device-offline" }; });
       }
-      // tuya: لازم وسيط سحابي (توكن + سر) — مش ممكن من المتصفح على طول
       return fetch("/api/power", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
+        method:"POST", headers:{ "Content-Type":"application/json" },
         body: JSON.stringify({ on: !!on })
-      }).then(function(r){ return { ok: r.ok }; })
-        .catch(function(){ return { ok: false, reason: "cloud-offline" }; });
+      }).then(function(r){ return { ok:r.ok }; })
+        .catch(function(){ return { ok:false, reason:"cloud-offline" }; });
     }
   };
 
   /* ============================================================
-     أدوات صغيرة
+     أدوات
      ============================================================ */
   var $ = function(id){ return document.getElementById(id); };
   var store = {
@@ -423,10 +458,8 @@
   };
   function two(n){ return (n < 10 ? "0" : "") + n; }
   function fmtClock(ms){
-    var d = new Date(ms);
-    var h = d.getHours(), m = d.getMinutes();
-    var suf = h < 12 ? "ص" : "م";
-    var h12 = h % 12; if (h12 === 0) h12 = 12;
+    var d = new Date(ms), h = d.getHours(), m = d.getMinutes();
+    var suf = h < 12 ? "ص" : "م", h12 = h % 12; if (h12 === 0) h12 = 12;
     return h12 + ":" + two(m) + " " + suf;
   }
   function sameDay(a,b){
@@ -434,41 +467,84 @@
     return x.getFullYear()===y.getFullYear() && x.getMonth()===y.getMonth() && x.getDate()===y.getDate();
   }
   function fmtWhen(ms){
-    var now = Date.now();
-    if (sameDay(ms, now)) return fmtClock(ms);
-    var y = new Date(now); y.setDate(y.getDate()-1);
+    if (sameDay(ms, Date.now())) return fmtClock(ms);
+    var y = new Date(); y.setDate(y.getDate()-1);
     if (sameDay(ms, y.getTime())) return "أمس " + fmtClock(ms);
     var d = new Date(ms);
     return d.getDate() + "/" + (d.getMonth()+1) + " " + fmtClock(ms);
   }
   function fmtCountdown(msLeft){
     if (msLeft < 0) msLeft = 0;
-    var total = Math.floor(msLeft/1000);
-    var h = Math.floor(total/3600), m = Math.floor((total%3600)/60), s = total%60;
-    if (h > 0) return h + ":" + two(m) + ":" + two(s);
-    return two(m) + ":" + two(s);
+    var t = Math.floor(msLeft/1000), h = Math.floor(t/3600), m = Math.floor((t%3600)/60), s = t%60;
+    return h > 0 ? h + ":" + two(m) + ":" + two(s) : two(m) + ":" + two(s);
+  }
+  function fmtNum(n, d){
+    if (!isFinite(n)) n = 0;
+    return n >= 100 ? n.toFixed(0) : n.toFixed(d === undefined ? 1 : d);
+  }
+  function norm(s){ return (s || "").trim().replace(/\s+/g, " "); }
+  // بصمة بسيطة للكود — عشان الكود نفسه مايتنشرش على القناة
+  function hash(str){
+    var h = 2166136261, i;
+    for (i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = (h * 16777619) >>> 0; }
+    return ("0000000" + h.toString(16)).slice(-8);
   }
 
   /* ============================================================
      الحالة
      ============================================================ */
-  var me = { name: store.get("mm_name") || "" };
+  var me = { name: "", role: "member", code: "" };
+  var roster = [];
+  try { roster = JSON.parse(store.get("mm_roster") || "[]") || []; } catch(e){ roster = []; }
   var cfg = null;
   try { cfg = JSON.parse(store.get("mm_cfg") || "null"); } catch(e){ cfg = null; }
 
-  var messages = [];        // كل رسائل القناة (أوامر + إعدادات)
-  var lastCmd = null;       // آخر أمر
-  var remoteCfg = null;     // إعدادات محفوظة من أي موبايل في البيت
+  var messages = [];
+  var lastCmd = null;
+  var remoteCfg = null;
   var selectedMinutes = null;
-  var timerOwnerAt = null;  // لو أنا اللي ظبطت المؤقت
   var autoOffDone = false;
   var sse = null;
 
   function myPower(){
-    if (!lastCmd) return false;
-    if (!lastCmd.on) return false;
+    if (!lastCmd || !lastCmd.on) return false;
     if (lastCmd.until && Date.now() >= lastCmd.until) return false;
     return true;
+  }
+  function isOwner(){ return me.role === "owner"; }
+  function srcCfg(){ return cfg || remoteCfg || {}; }
+  function hpValue(){
+    var hp = parseFloat(srcCfg().hp);
+    return (!hp || isNaN(hp)) ? 1 : hp;
+  }
+  function kwOf(){ return hpValue() * 1; }   // تقدير: 1 حصان ≈ 1 كيلوواط
+  function priceOf(){
+    var i = parseInt(srcCfg().tier, 10);
+    if (isNaN(i) || i < 0 || i > 6) i = 2;
+    return TIERS[i].price;
+  }
+
+  /* ============================================================
+     الأفراد
+     ============================================================ */
+  function saveRoster(){ store.set("mm_roster", JSON.stringify(roster)); }
+  function findMember(name){
+    var n = norm(name).toLowerCase();
+    for (var i = 0; i < roster.length; i++) {
+      if (norm(roster[i].name).toLowerCase() === n) return roster[i];
+    }
+    return null;
+  }
+  function upsertMember(m){
+    var existing = findMember(m.name);
+    if (existing) { existing.code = m.code || existing.code; existing.role = m.role || existing.role; }
+    else roster.push({ name: norm(m.name), code: m.code || "", role: m.role || "member" });
+    saveRoster();
+  }
+  function removeMemberLocal(name){
+    var n = norm(name).toLowerCase();
+    roster = roster.filter(function(m){ return norm(m.name).toLowerCase() !== n; });
+    saveRoster();
   }
 
   /* ============================================================
@@ -488,13 +564,20 @@
     if (!m || !m.k) return;
     messages.push(m);
     messages.sort(function(a,b){ return (a.at||0) - (b.at||0); });
-    if (messages.length > 200) messages = messages.slice(-200);
+    if (messages.length > 300) messages = messages.slice(-300);
 
     if (m.k === "cmd") {
       if (!lastCmd || (m.at||0) >= (lastCmd.at||0)) lastCmd = m;
     } else if (m.k === "cfg") {
       if (!remoteCfg || (m.at||0) >= (remoteCfg.at||0)) remoteCfg = m;
       if (!cfg) { cfg = { brand:m.brand, motor:m.motor, volts:m.volts, hp:m.hp, amp:m.amp, tier:m.tier }; store.set("mm_cfg", JSON.stringify(cfg)); }
+    } else if (m.k === "member") {
+      if (m.del) removeMemberLocal(m.name); else upsertMember(m);
+      if (me.name && norm(m.name).toLowerCase() === norm(me.name).toLowerCase()) {
+        var self = findMember(me.name);
+        if (self) me.role = self.role;
+      }
+      if ($("sheet").classList.contains("on")) renderMembers();
     }
     render();
   }
@@ -507,28 +590,65 @@
     sse.onmessage = function(ev){ if (ev && ev.data) ingest(ev.data); };
     sse.onerror = function(){ setConn("down", "الاتصال اتقطع — بنحاول تاني…"); };
   }
-
   function setConn(state, text){
-    var el = $("conn");
-    el.className = "conn" + (state === "live" ? " live" : state === "down" ? " down" : "");
+    $("conn").className = "conn" + (state === "live" ? " live" : state === "down" ? " down" : "");
     $("conn-text").textContent = text;
+  }
+
+  /* ============================================================
+     حساب الاستهلاك (لكل فرد)
+     ============================================================ */
+  function sessions(){
+    var cmds = messages.filter(function(m){ return m.k === "cmd"; })
+      .sort(function(a,b){ return (a.at||0) - (b.at||0); });
+    var out = [], open = null;
+    for (var i = 0; i < cmds.length; i++) {
+      var m = cmds[i];
+      if (m.on) { if (!open) open = { by: m.by || "—", start: m.at || 0, end: null }; }
+      else if (open) { open.end = m.at || 0; out.push(open); open = null; }
+    }
+    if (open) { open.end = Date.now(); out.push(open); }
+    return out;
+  }
+
+  function usageByPerson(from, to){
+    var map = {};
+    sessions().forEach(function(s){
+      var a = Math.max(s.start, from), b = Math.min(s.end, to);
+      if (b > a) map[s.by] = (map[s.by] || 0) + (b - a);
+    });
+    return map;
+  }
+
+  function periodMs(kind){
+    var now = new Date();
+    if (kind === "day") return [new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime(), Date.now()];
+    if (kind === "month") return [new Date(now.getFullYear(), now.getMonth(), 1).getTime(), Date.now()];
+    return [new Date(now.getFullYear(), now.getMonth() - 1, 1).getTime(),
+            new Date(now.getFullYear(), now.getMonth(), 1).getTime()];
+  }
+
+  function usageFor(kind, who){
+    var p = periodMs(kind);
+    var map = usageByPerson(p[0], p[1]);
+    var ms = 0;
+    if (who) { ms = map[who] || 0; }
+    else { for (var k in map) if (map.hasOwnProperty(k)) ms += map[k]; }
+    var kwh = (ms / 3600000) * kwOf();
+    return { kwh: kwh, egp: kwh * priceOf(), hours: ms / 3600000 };
   }
 
   /* ============================================================
      الرسم
      ============================================================ */
   function render(){
-    var on = myPower();
-    var dev = Device.connected();
-
-    // الحالة الأساسية
+    if (!$("scr-app").classList.contains("on")) return;
+    var on = myPower(), dev = Device.connected();
     var title = $("state-title"), sub = $("state-sub"), ring = $("ring"), ico = $("ring-icon");
-    ring.className = "ring";
-    title.className = "state-title";
+
+    ring.className = "ring"; title.className = "state-title";
     if (!dev) {
-      title.textContent = "غير متوصل";
-      title.className = "state-title off";
-      ico.textContent = "⚪";
+      title.textContent = "غير متوصل"; title.className = "state-title off"; ico.textContent = "⚪";
       sub.textContent = lastCmd
         ? ("آخر أمر: " + actionShort(lastCmd) + " · " + (lastCmd.by || "—") + " · " + fmtWhen(lastCmd.at))
         : "مفيش جهاز متوصل بالخط لسه";
@@ -542,52 +662,54 @@
     if (!dev && lastCmd && lastCmd.why === "cut") { ring.className = "ring cut"; ico.textContent = "⛔"; }
 
     // سطر مواصفات الموتور
-    var spec = $("spec-line");
-    var srcCfg = cfg || remoteCfg;
-    if (srcCfg && (srcCfg.brand || srcCfg.hp)) {
+    var sc = srcCfg(), spec = $("spec-line");
+    if (sc && (sc.brand || sc.hp)) {
       var parts = [];
-      if (srcCfg.brand) parts.push(srcCfg.brand);
-      if (srcCfg.motor) parts.push(srcCfg.motor);
-      if (srcCfg.volts && srcCfg.volts !== "?") parts.push(srcCfg.volts + "V");
-      if (srcCfg.hp && srcCfg.hp !== "?") parts.push(srcCfg.hp + " حصان");
+      if (sc.brand) parts.push(sc.brand);
+      if (sc.motor) parts.push(sc.motor);
+      if (sc.volts && sc.volts !== "?") parts.push(sc.volts + "V");
+      if (sc.hp && sc.hp !== "?") parts.push(sc.hp + " حصان");
       spec.textContent = parts.join(" · ");
-    } else {
-      spec.textContent = "مفيش مواصفات محفوظة — من ⚙️";
-    }
+    } else spec.textContent = "مفيش مواصفات محفوظة — من ⚙️";
 
-    // زرار التشغيل الكبير
+    // زرار التشغيل
     var pb = $("btn-power");
-    if (on) {
-      pb.className = "power-btn on";
-      $("power-label").textContent = "إطفاء الموتور";
-      $("power-ico").textContent = "⏸";
-    } else {
-      pb.className = "power-btn off";
-      $("power-label").textContent = "تشغيل الموتور";
-      $("power-ico").textContent = "▶";
-    }
+    pb.className = "power-btn " + (on ? "on" : "off");
+    $("power-label").textContent = on ? "إطفاء الموتور" : "تشغيل الموتور";
+    $("power-ico").textContent = on ? "⏸" : "▶";
 
     // العدّاد
     var active = on && lastCmd && lastCmd.until;
-    var pill = $("count-pill"), ta = $("timer-active");
     if (active) {
-      var left = lastCmd.until - Date.now();
-      pill.classList.remove("hidden");
-      $("count-text").textContent = fmtCountdown(left);
-      ta.classList.remove("hidden");
-      $("timer-left").textContent = fmtCountdown(left);
+      $("count-pill").classList.remove("hidden");
+      $("count-text").textContent = fmtCountdown(lastCmd.until - Date.now());
+      $("timer-active").classList.remove("hidden");
+      $("timer-left").textContent = fmtCountdown(lastCmd.until - Date.now());
     } else {
-      pill.classList.add("hidden");
-      ta.classList.add("hidden");
+      $("count-pill").classList.add("hidden");
+      $("timer-active").classList.add("hidden");
     }
 
-    // أزرار المؤقت
     var go = $("btn-timer-go");
     go.disabled = !selectedMinutes;
     go.textContent = selectedMinutes ? ("شغّل بالمؤقت — " + selectedMinutes + " دقيقة") : "شغّل بالمؤقت";
 
-    renderLog();
+    // تنبيه: الموتور شغال فترة طويلة
+    var runWarn = $("run-warn");
+    var openSession = null;
+    sessions().forEach(function(s){ if (s.end >= Date.now() - 1500 && !s.closed) openSession = s; });
+    var curMs = 0;
+    if (on) {
+      var ss = sessions();
+      if (ss.length) curMs = Date.now() - ss[ss.length - 1].start;
+    }
+    if (on && curMs > 45 * 60000) {
+      runWarn.classList.remove("hidden");
+      runWarn.textContent = "الموتور شغال من " + Math.round(curMs / 60000) + " دقيقة (بدأه " + (lastCmd.by || "—") + "). اتأكد مفيش حنفية مفتوحة أو تسريب.";
+    } else runWarn.classList.add("hidden");
+
     renderUsage();
+    renderLog();
   }
 
   function actionShort(m){
@@ -597,14 +719,84 @@
     return m.on ? "تشغيل" : "إطفاء";
   }
   function actionIcon(m){
-    if (m.why === "cut") return { cls: "cut", ico: "⛔" };
-    if (m.why === "timer-end") return { cls: "off", ico: "⏱" };
-    return m.on ? { cls: "on", ico: "▶" } : { cls: "off", ico: "⏸" };
+    if (m.why === "cut") return { cls:"cut", ico:"⛔" };
+    if (m.why === "timer-end") return { cls:"off", ico:"⏱" };
+    return m.on ? { cls:"on", ico:"▶" } : { cls:"off", ico:"⏸" };
+  }
+
+  function renderUsage(){
+    var who = isOwner() ? null : me.name;
+    var day = usageFor("day", who), month = usageFor("month", who), last = usageFor("last", who);
+    $("u-day-kwh").textContent = fmtNum(day.kwh) + " kWh";
+    $("u-day-egp").textContent = fmtNum(day.egp) + " ج.م";
+    $("u-month-kwh").textContent = fmtNum(month.kwh) + " kWh";
+    $("u-month-egp").textContent = fmtNum(month.egp) + " ج.م";
+    $("u-last-kwh").textContent = fmtNum(last.kwh) + " kWh";
+    $("u-last-egp").textContent = fmtNum(last.egp) + " ج.م";
+
+    // قايمة الاستهلاك
+    var head = $("people-head"), list = $("people-list"), wrap = $("people-wrap");
+    list.innerHTML = "";
+    if (isOwner()) {
+      head.textContent = "مين استهلك النهارده (الكل)";
+      var p = periodMs("day");
+      var map = usageByPerson(p[0], p[1]);
+      var rows = [];
+      for (var k in map) if (map.hasOwnProperty(k)) rows.push({ name:k, kwh:(map[k]/3600000)*kwOf() });
+      rows.sort(function(a,b){ return b.kwh - a.kwh; });
+      if (!rows.length) {
+        var li0 = document.createElement("li");
+        li0.className = "people-item";
+        li0.innerHTML = '<div class="people-name" style="color:#94a3b8">مفيش استهلاك مسجل النهارده</div>';
+        list.appendChild(li0);
+      }
+      rows.slice(0, 20).forEach(function(r, i){
+        var li = document.createElement("li");
+        li.className = "people-item" + (i === 0 ? " top" : "");
+        li.innerHTML = '<div class="people-rank">' + (i+1) + '</div>' +
+          '<div class="people-name"></div>' +
+          '<div class="people-val">' + fmtNum(r.kwh) + ' kWh <small>· ' + fmtNum(r.kwh * priceOf()) + ' ج.م</small></div>';
+        li.querySelector(".people-name").textContent = r.name;
+        list.appendChild(li);
+      });
+    } else {
+      head.textContent = "استهلاكك النهارده";
+      var li = document.createElement("li");
+      li.className = "people-item top";
+      li.innerHTML = '<div class="people-rank">•</div><div class="people-name"></div>' +
+        '<div class="people-val">' + fmtNum(day.kwh) + ' kWh <small>· ' + fmtNum(day.egp) + ' ج.م</small></div>';
+      li.querySelector(".people-name").textContent = me.name;
+      list.appendChild(li);
+    }
+
+    // تنبيه الاستهلاك غير المعتاد
+    var warn = $("u-warn");
+    var todayAll = usageFor("day", null);
+    var avg = 0, n = 0;
+    for (var i = 1; i <= 7; i++) {
+      var d0 = new Date(); d0.setHours(0,0,0,0); d0.setDate(d0.getDate() - i);
+      var d1 = new Date(d0); d1.setDate(d1.getDate() + 1);
+      var h = usageForRange(d0.getTime(), d1.getTime());
+      if (h > 0.05) { avg += h; n++; }
+    }
+    avg = n ? avg / n : 0;
+    if (todayAll.hours > 3 && todayAll.hours > avg * 2.5) {
+      warn.classList.remove("hidden");
+      warn.textContent = "التشغيل النهارده " + fmtNum(todayAll.hours) + " ساعة — أكتر من معتاد البيت (" + fmtNum(avg) + " ساعة). يمكن فيه تسريب أو حنفية مفتوحة.";
+    } else warn.classList.add("hidden");
+  }
+  function usageForRange(from, to){
+    var map = usageByPerson(from, to), ms = 0;
+    for (var k in map) if (map.hasOwnProperty(k)) ms += map[k];
+    return ms / 3600000;
   }
 
   function renderLog(){
     var list = $("log-list"), empty = $("log-empty");
-    var cmds = messages.filter(function(m){ return m.k === "cmd"; }).slice(-30).reverse();
+    var cmds = messages.filter(function(m){
+      if (m.k !== "cmd") return false;
+      return isOwner() || norm(m.by) === norm(me.name);
+    }).slice(-30).reverse();
     list.innerHTML = "";
     if (!cmds.length) { empty.style.display = "block"; return; }
     empty.style.display = "none";
@@ -612,8 +804,7 @@
       var a = actionIcon(m);
       var li = document.createElement("li");
       li.className = "log-item";
-      li.innerHTML =
-        '<div class="log-ico ' + a.cls + '">' + a.ico + '</div>' +
+      li.innerHTML = '<div class="log-ico ' + a.cls + '">' + a.ico + '</div>' +
         '<div class="log-main"><div class="log-who"></div><div class="log-what"></div></div>' +
         '<div class="log-when"></div>';
       li.querySelector(".log-who").textContent = m.by || "—";
@@ -624,105 +815,42 @@
   }
 
   /* ============================================================
-     الاستهلاك والتقديرات
+     الأوامر
      ============================================================ */
-  function hpValue(){
-    var src = cfg || remoteCfg || {};
-    var hp = parseFloat(src.hp);
-    if (!hp || isNaN(hp)) hp = 1;   // لو مش معروف، بنحسب على 1 حصان
-    return hp;
-  }
-  function kwOf(){ return hpValue() * 1; }   // تقدير: 1 حصان ≈ 1 كيلوواط
-  function priceOf(){
-    var src = cfg || remoteCfg || {};
-    var i = parseInt(src.tier, 10);
-    if (isNaN(i) || i < 0 || i > 6) i = 2;   // الافتراضي: شريحة 101–200
-    return TIERS[i].price;
+  function send(on, why, minutes){
+    var now = Date.now();
+    var msg = { k:"cmd", on:!!on, by:me.name, at:now, why: why || (on ? "on" : "off") };
+    if (on && minutes) { msg.why = "timer"; msg.minutes = minutes; msg.until = now + minutes*60000; }
+    autoOffDone = false;
+    lastCmd = msg;
+    render();
+    return Device.setPower(!!on).then(function(){ return publish(msg); });
   }
 
-  function overlapMs(from, to, cmds){
-    var total = 0, start = null;
-    for (var i = 0; i < cmds.length; i++) {
-      var m = cmds[i];
-      var t = m.at || 0;
-      if (m.on) { if (start === null) start = t; }
-      else {
-        if (start !== null) { total += Math.max(0, Math.min(t, to) - Math.max(start, from)); start = null; }
-      }
-    }
-    if (start !== null) total += Math.max(0, Math.min(Date.now(), to) - Math.max(start, from));
-    return Math.max(0, total);
+  function togglePower(){ send(!myPower(), !myPower() ? "on" : "off", null); }
+
+  function confirmCut(){
+    var btn = $("btn-cut"), lbl = btn.querySelector("span:nth-child(2)");
+    if (btn.dataset.armed === "1") { btn.dataset.armed = ""; lbl.innerHTML = "فصل الكهربا<small>قطع الكهربا عن الموتور</small>"; return true; }
+    btn.dataset.armed = "1";
+    lbl.innerHTML = "متأكد؟ دوس تاني<small>هيقطع الكهربا عن الموتور</small>";
+    setTimeout(function(){
+      if (btn.dataset.armed === "1") { btn.dataset.armed = ""; lbl.innerHTML = "فصل الكهربا<small>قطع الكهربا عن الموتور</small>"; }
+    }, 4000);
+    return false;
   }
+  function cutPower(){ if (confirmCut()) send(false, "cut", null); }
 
-  function periodMs(kind){
-    var now = new Date();
-    if (kind === "day") {
-      var a = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      return [a.getTime(), Date.now()];
-    }
-    if (kind === "month") {
-      var b = new Date(now.getFullYear(), now.getMonth(), 1);
-      return [b.getTime(), Date.now()];
-    }
-    var c = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-    var d = new Date(now.getFullYear(), now.getMonth(), 1);
-    return [c.getTime(), d.getTime()];
-  }
-
-  function usageFor(kind){
-    var p = periodMs(kind);
-    var cmds = messages.filter(function(m){ return m.k === "cmd"; })
-      .sort(function(a,b){ return (a.at||0) - (b.at||0); });
-    var ms = overlapMs(p[0], p[1], cmds);
-    var kwh = (ms / 3600000) * kwOf();
-    return { kwh: kwh, egp: kwh * priceOf(), hours: ms / 3600000 };
-  }
-
-  function fmtNum(n, digits){
-    if (n >= 100) return n.toFixed(0);
-    return n.toFixed(digits === undefined ? 1 : digits);
-  }
-
-  function renderUsage(){
-    var day = usageFor("day"), month = usageFor("month"), last = usageFor("last");
-    $("u-day-kwh").textContent = fmtNum(day.kwh) + " kWh";
-    $("u-day-egp").textContent = fmtNum(day.egp) + " ج.م";
-    $("u-month-kwh").textContent = fmtNum(month.kwh) + " kWh";
-    $("u-month-egp").textContent = fmtNum(month.egp) + " ج.م";
-    $("u-last-kwh").textContent = fmtNum(last.kwh) + " kWh";
-    $("u-last-egp").textContent = fmtNum(last.egp) + " ج.م";
-
-    // تنبيه لو التشغيل غير معتاد
-    var warn = $("u-warn");
-    var avg = 0, n = 0;
-    for (var i = 1; i <= 7; i++) {
-      var d0 = new Date(); d0.setHours(0,0,0,0); d0.setDate(d0.getDate() - i);
-      var d1 = new Date(d0); d1.setDate(d1.getDate() + 1);
-      var cmds = messages.filter(function(m){ return m.k === "cmd"; })
-        .sort(function(a,b){ return (a.at||0) - (b.at||0); });
-      var h = overlapMs(d0.getTime(), d1.getTime(), cmds) / 3600000;
-      if (h > 0.05) { avg += h; n++; }
-    }
-    avg = n ? avg / n : 0;
-    var unusual = (day.hours > 3 && day.hours > avg * 2.5);
-    if (unusual) {
-      warn.classList.remove("hidden");
-      warn.textContent = "الموتور شغال النهارده " + fmtNum(day.hours) + " ساعة — أكتر من معتادك (" + fmtNum(avg) + " ساعة). يمكن فيه تسريب أو حنفية مفتوحة.";
-    } else {
-      warn.classList.add("hidden");
-    }
-  }
-
+  /* ============================================================
+     الإعدادات والأفراد
+     ============================================================ */
   function updateEstimate(){
-    var hp = parseFloat($("sel-hp").value);
-    var volts = $("sel-volts").value;
+    var hp = parseFloat($("sel-hp").value), volts = $("sel-volts").value;
     var ampEl = $("est-amp"), noteEl = $("est-note");
     if (!hp || isNaN(hp)) { ampEl.textContent = "—"; noteEl.textContent = ""; noteEl.className = "est-note"; return; }
     var amp, note, cls = "est-note ok";
-    if (volts === "380") {
-      amp = hp * 1.5;
-      note = "تقدير 3 فاز: ~" + fmtNum(amp) + " أمبير. محتاج كونتاكتور 3 فاز.";
-    } else {
+    if (volts === "380") { amp = hp * 1.5; note = "تقدير 3 فاز: ~" + fmtNum(amp) + " أمبير. محتاج كونتاكتور 3 فاز."; }
+    else {
       amp = hp * 6.5;
       if (hp <= 0.75) note = "حمل صغير — ريلاي 16 أمبير كفاية (بشرط يكون أصلي).";
       else if (hp <= 1.5) note = "محتاج ريلاي 25–30 أمبير أو كونتاكتور صغير.";
@@ -733,62 +861,12 @@
     noteEl.className = cls;
   }
 
-  /* ============================================================
-     الأوامر
-     ============================================================ */
-  function send(on, why, minutes){
-    var now = Date.now();
-    var msg = { k: "cmd", on: !!on, by: me.name, at: now, why: why || (on ? "on" : "off") };
-    if (on && minutes) { msg.why = "timer"; msg.minutes = minutes; msg.until = now + minutes*60000; }
-    autoOffDone = false;
-    if (msg.why === "timer") timerOwnerAt = now;
-    lastCmd = msg;
-    render();
-    return Device.setPower(!!on).then(function(){ return publish(msg); });
-  }
-
-  function togglePower(){
-    var on = myPower();
-    send(!on, !on ? "on" : "off", null);
-  }
-
-  function cutPower(){
-    if (!confirmCut()) return;
-    send(false, "cut", null);
-  }
-  function confirmCut(){
-    // تأكيد بسيط لأن فصل الكهربا أمر خطير
-    var btn = $("btn-cut");
-    if (btn.dataset.armed === "1") { btn.dataset.armed = ""; btn.querySelector("span:nth-child(2)").innerHTML = "فصل الكهربا<small>قطع الكهربا عن الموتور</small>"; return true; }
-    btn.dataset.armed = "1";
-    btn.querySelector("span:nth-child(2)").innerHTML = "متأكد؟ دوس تاني<small>هيقطع الكهربا عن الموتور</small>";
-    setTimeout(function(){
-      if (btn.dataset.armed === "1") {
-        btn.dataset.armed = "";
-        btn.querySelector("span:nth-child(2)").innerHTML = "فصل الكهربا<small>قطع الكهربا عن الموتور</small>";
-      }
-    }, 4000);
-    return false;
-  }
-
-  function startTimer(minutes){
-    send(true, "timer", minutes);
-  }
-
-  function cancelTimer(){
-    send(false, "off", null);
-    timerOwnerAt = null;
-  }
-
-  /* ============================================================
-     الإعدادات
-     ============================================================ */
   function openSettings(firstTime){
     $("sheet-title").textContent = firstTime ? "إعدادات الموتور — أول مرة" : "إعدادات الموتور";
     $("sheet-note").textContent = firstTime
       ? "قبل ما نبدأ: اختار مواصفات الموتور من القوايم. بتتحفظ وتظهر لكل أهل البيت."
       : "اختار مواصفات الموتور من القوايم — التطبيق بيحفظها ويظبط نفسه عليها.";
-    var src = cfg || remoteCfg || {};
+    var src = srcCfg();
     $("sel-brand").value = src.brand || "";
     $("sel-motor").value = src.motor || "";
     $("sel-volts").value = src.volts || "";
@@ -796,8 +874,10 @@
     $("sel-tier").value = (src.tier === undefined || src.tier === null) ? "2" : String(src.tier);
     $("sel-amp").value = src.amp || "";
     $("settings-err").textContent = "";
-    updateEstimate();
     $("sheet-close").style.visibility = firstTime ? "hidden" : "visible";
+    $("members-box").style.display = isOwner() ? "block" : "none";
+    renderMembers();
+    updateEstimate();
     $("sheet").classList.add("on");
   }
   function closeSettings(){ $("sheet").classList.remove("on"); }
@@ -806,11 +886,47 @@
     var brand = $("sel-brand").value, motor = $("sel-motor").value, volts = $("sel-volts").value,
         hp = $("sel-hp").value, amp = $("sel-amp").value, tier = $("sel-tier").value;
     if (!brand || !motor || !volts || !hp) { $("settings-err").textContent = "اختار الماركة والنوع والفولت والحصان."; return; }
-    cfg = { brand: brand, motor: motor, volts: volts, hp: hp, amp: amp, tier: parseInt(tier, 10) };
+    cfg = { brand:brand, motor:motor, volts:volts, hp:hp, amp:amp, tier:parseInt(tier,10) };
     store.set("mm_cfg", JSON.stringify(cfg));
-    publish({ k: "cfg", brand: brand, motor: motor, volts: volts, hp: hp, amp: amp, tier: cfg.tier, by: me.name, at: Date.now() });
-    closeSettings();
-    render();
+    publish({ k:"cfg", brand:brand, motor:motor, volts:volts, hp:hp, amp:amp, tier:cfg.tier, by:me.name, at:Date.now() });
+    closeSettings(); render();
+  }
+
+  function renderMembers(){
+    var list = $("members-list");
+    list.innerHTML = "";
+    $("mcount").textContent = roster.length;
+    roster.forEach(function(m){
+      var li = document.createElement("li");
+      li.innerHTML = '<span class="nm"></span><span class="rl">' + (m.role === "owner" ? "مسؤول" : "فرد") + '</span>' +
+        '<button type="button" aria-label="حذف">✕</button>';
+      li.querySelector(".nm").textContent = m.name;
+      if (m.role !== "owner") {
+        li.querySelector("button").addEventListener("click", function(){
+          if (!confirm("تشيل " + m.name + " من الأفراد؟")) return;
+          removeMemberLocal(m.name);
+          publish({ k:"member", name:m.name, del:true, by:me.name, at:Date.now() });
+          renderMembers();
+        });
+      } else li.querySelector("button").style.visibility = "hidden";
+      list.appendChild(li);
+    });
+    $("members-note").textContent = isOwner()
+      ? "أي عدد من الأفراد — ضيف الاسم والكود وسلّمه للفرد. كل فرد بيشوف استهلاكه هو بس."
+      : "المسؤول بس بيضيف أو يشيل أفراد.";
+  }
+
+  function addMember(){
+    if (!isOwner()) return;
+    var name = norm($("m-name").value), code = ($("m-code").value || "").trim();
+    if (name.length < 2) { $("members-note").textContent = "اكتب اسم الفرد."; return; }
+    if (!/^[0-9]{4,8}$/.test(code)) { $("members-note").textContent = "كود الفرد 4–8 أرقام."; return; }
+    if (findMember(name)) { $("members-note").textContent = "الاسم ده موجود بالفعل."; return; }
+    var rec = { name:name, code:hash(code), role:"member" };
+    upsertMember(rec);
+    publish({ k:"member", name:name, code:hash(code), role:"member", by:me.name, at:Date.now() });
+    $("m-name").value = ""; $("m-code").value = "";
+    renderMembers();
   }
 
   /* ============================================================
@@ -819,26 +935,38 @@
   function showApp(){
     $("scr-login").classList.remove("on");
     $("scr-app").classList.add("on");
-    $("who-name").textContent = me.name;
+    $("who-name").textContent = me.name + (isOwner() ? " (مسؤول)" : "");
     connect();
     render();
     if (!cfg && !remoteCfg) setTimeout(function(){ openSettings(true); }, 400);
   }
 
   function login(){
-    var name = ($("in-name").value || "").trim();
-    var code = ($("in-code").value || "").trim();
+    var name = norm($("in-name").value), code = ($("in-code").value || "").trim();
     if (name.length < 2) { $("login-err").textContent = "اكتب اسمك (حرفين على الأقل)."; return; }
-    if (code !== CFG.houseCode) { $("login-err").textContent = "كود البيت غلط."; return; }
-    me.name = name;
-    store.set("mm_name", name);
+
+    if (!roster.length) {
+      // أول استخدام: اللي بيدخل الأول بيبقى المسؤول
+      if (!/^[0-9]{4,8}$/.test(code)) { $("login-err").textContent = "اختار كود ليك من 4–8 أرقام."; return; }
+      var owner = { name:name, code:hash(code), role:"owner" };
+      upsertMember(owner);
+      publish({ k:"member", name:name, code:hash(code), role:"owner", by:name, at:Date.now() });
+      me = { name:name, role:"owner" };
+      $("login-err").textContent = "";
+      showApp();
+      return;
+    }
+
+    var found = findMember(name);
+    if (!found) { $("login-err").textContent = "الاسم مش مسجل — اطلب من المسؤول يضيفك."; return; }
+    if (found.code !== hash(code)) { $("login-err").textContent = "الكود غلط."; return; }
+    me = { name:found.name, role:found.role };
     $("login-err").textContent = "";
     showApp();
   }
 
   function logout(){
-    store.del("mm_name");
-    me.name = "";
+    me = { name:"", role:"member" };
     if (sse) { try { sse.close(); } catch(e){} sse = null; }
     messages = []; lastCmd = null;
     $("scr-app").classList.remove("on");
@@ -855,8 +983,8 @@
 
   $("btn-power").addEventListener("click", togglePower);
   $("btn-cut").addEventListener("click", cutPower);
-  $("btn-timer-cancel").addEventListener("click", cancelTimer);
-  $("btn-timer-go").addEventListener("click", function(){ if (selectedMinutes) startTimer(selectedMinutes); });
+  $("btn-timer-cancel").addEventListener("click", function(){ send(false, "off", null); });
+  $("btn-timer-go").addEventListener("click", function(){ if (selectedMinutes) send(true, "timer", selectedMinutes); });
 
   Array.prototype.forEach.call(document.querySelectorAll(".chip"), function(ch){
     ch.addEventListener("click", function(){
@@ -883,36 +1011,37 @@
   $("btn-settings").addEventListener("click", function(){ openSettings(false); });
   $("sheet-close").addEventListener("click", closeSettings);
   $("btn-save-settings").addEventListener("click", saveSettings);
+  $("m-add").addEventListener("click", addMember);
   $("btn-who").addEventListener("click", function(){
     if (confirm("تسجيل خروج من " + me.name + "؟")) logout();
   });
 
   /* ============================================================
-     نبض كل ثانية: العدّاد + الإطفاء التلقائي
+     نبض كل ثانية
      ============================================================ */
   setInterval(function(){
+    if (!$("scr-app").classList.contains("on")) return;
     if (lastCmd && lastCmd.until) {
-      var left = lastCmd.until - Date.now();
       if (myPower()) {
-        $("count-text").textContent = fmtCountdown(left);
-        $("timer-left").textContent = fmtCountdown(left);
-      } else if (!autoOffDone && lastCmd.by === me.name) {
-        // صاحب المؤقت بيسجل الإطفاء في السجل
+        $("count-text").textContent = fmtCountdown(lastCmd.until - Date.now());
+        $("timer-left").textContent = fmtCountdown(lastCmd.until - Date.now());
+      } else if (!autoOffDone && norm(lastCmd.by) === norm(me.name)) {
         autoOffDone = true;
-        var msg = { k: "cmd", on: false, by: me.name, at: Date.now(), why: "timer-end" };
+        var msg = { k:"cmd", on:false, by:me.name, at:Date.now(), why:"timer-end" };
         lastCmd = msg; render(); publish(msg);
-      } else if (!myPower()) {
-        render();
-      }
+      } else render();
     }
+    // تحديث خفيف للأرقام
+    renderUsage();
   }, 1000);
 
   /* ============================================================
      البداية
      ============================================================ */
   if (me.name) showApp();
-  else { $("scr-login").classList.add("on"); }
+  else $("scr-login").classList.add("on");
 })();
+
 </script>
 </body>
 </html>
